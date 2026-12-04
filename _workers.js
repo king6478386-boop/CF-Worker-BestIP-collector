@@ -75,7 +75,7 @@ export default {
           case '/admin-login':
             return await handleAdminLogin(request, env);
           case '/admin-status':
-            return await handleAdminStatus(env);
+            return await handleAdminStatus(env, request);
           case '/admin-logout':
             return await handleAdminLogout(env);
           case '/admin-token':
@@ -200,13 +200,15 @@ export default {
   }
 
   // 检查管理员状态
-  async function handleAdminStatus(env) {
+  async function handleAdminStatus(env, request) {
     try {
       const tokenConfig = await getTokenConfig(env);
+      const isAdmin = await verifyAdmin(request, env);
       return jsonResponse({ 
         hasAdminPassword: !!env.ADMIN_PASSWORD,
         hasToken: !!tokenConfig,
-        tokenConfig: tokenConfig
+        // 仅已登录的管理员可见 Token 详情，避免未授权泄露
+        tokenConfig: isAdmin ? tokenConfig : undefined
       });
     } catch (error) {
       return jsonResponse({ error: error.message }, 500);
